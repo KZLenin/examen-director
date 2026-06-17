@@ -1,0 +1,71 @@
+services:
+  nginx_balanceador:
+    image: nginx:latest
+    container_name: nginx_balanceador
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - web_nodo1
+      - web_nodo2
+    networks:
+      - red-taller
+
+  web_nodo1:
+    build: .
+    container_name: web_nodo1
+    environment:
+      - DB_HOST=mysql_master1
+    volumes:
+      - .:/app
+    networks:
+      - red-taller
+
+  web_nodo2:
+    build: .
+    container_name: web_nodo2
+    environment:
+      - DB_HOST=mysql_master2
+    volumes:
+      - .:/app
+    networks:
+      - red-taller
+
+  mysql_master1:
+    image: mysql:8.0
+    container_name: mysql_master1
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+    ports:
+      - "3308:3306"
+    command: --server-id=1 --log-bin=mysql-bin --binlog-do-db=cine --bind-address=0.0.0.0
+    networks:
+      - red-taller
+
+  mysql_master2:
+    image: mysql:8.0
+    container_name: mysql_master2
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+    ports:
+      - "3309:3306"
+    command: --server-id=2 --log-bin=mysql-bin --binlog-do-db=cine --bind-address=0.0.0.0
+    networks:
+      - red-taller
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: phpmyadmin
+    ports:
+      - "8080:80"
+    environment:
+      PMA_ARBITRARY: 1
+    networks:
+      - red-taller
+
+networks:
+  red-taller:
+    driver: bridge
